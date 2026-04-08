@@ -1,0 +1,23 @@
+# Virtual Environments & Caches
+custom_venv/
+.venv/
+venv/
+__pycache__/
+*.pyc
+data_factory/__pycache__/
+server/__pycache__/
+
+# Private Secrets
+.env
+
+# Massive Datasets (Keeping GitHub happy)
+*.jsonl
+*.zip
+
+# Local Model Weights (These stay on Hugging Face)
+qwen-7b-coder*/
+qwen-7b-nl2sql-merged/
+
+# Logs and Outputs
+outputs/
+*.log
