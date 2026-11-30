@@ -85,6 +85,7 @@ def _random_date(start_year: int = 2022, end_year: int = 2025) -> str:
 
 def seed_database(conn: sqlite3.Connection) -> None:
     """Populate the database with deterministic synthetic data."""
+    RNG.seed(SEED)  # module-level RNG: reseed so every database is identical (seed=42)
     conn.execute("PRAGMA foreign_keys = ON")
     cur = conn.cursor()
 

@@ -101,6 +101,13 @@ class NL2SQLEnvironment(Environment):
         conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(schema_path.read_text())
         seed_database(conn)
+        # Read-only sandbox: allow only SELECT/READ/FUNCTION/RECURSIVE. Unlike a first-word
+        # check, this also blocks "/* x */ DROP ...", "WITH ... UPDATE ...", ATTACH and VACUUM.
+        allowed = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ,
+                   sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+        conn.set_authorizer(
+            lambda action, *_: sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
+        )
         self._conn = conn
 
     # ── OpenEnv interface ──────────────────────────────────────────────────

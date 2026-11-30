@@ -184,8 +184,8 @@ class TestGrader:
         result = grade(actual_rows=actual, ground_truth_rows=gt, error=None, step=1)
         assert result.columns_match is False
         assert result.exact_match is False
-        # Only syntax score: 0.10
-        assert result.reward == pytest.approx(0.10)
+        # syntax 0.10 + row-count match 0.20 (credited independently of column names)
+        assert result.reward == pytest.approx(0.30)
 
     def test_correct_columns_wrong_rows(self):
         from grader import grade
@@ -344,14 +344,14 @@ class TestEnvironment:
     def test_step_syntax_error_gives_nonzero_error(self, fresh_env):
         from models import NL2SQLAction
         fresh_env.reset(task_name="simple-filter")
-        obs = fresh_env.step(NL2SQLAction(query="SELCT * FORM broken"))
+        obs, *_ = fresh_env.step(NL2SQLAction(query="SELCT * FORM broken"))
         assert obs.last_error is not None
         assert obs.reward == 0.0
 
     def test_step_valid_query_returns_result(self, fresh_env):
         from models import NL2SQLAction
         fresh_env.reset(task_name="simple-filter")
-        obs = fresh_env.step(NL2SQLAction(
+        obs, *_ = fresh_env.step(NL2SQLAction(
             query="SELECT id, name FROM customers ORDER BY name LIMIT 5"
         ))
         assert obs.last_error is None
@@ -364,7 +364,7 @@ class TestEnvironment:
         fresh_env.reset(task_name="simple-filter")
         # Get the ground truth SQL from the internal example
         gt_sql = fresh_env._example.sql
-        obs = fresh_env.step(NL2SQLAction(query=gt_sql))
+        obs, *_ = fresh_env.step(NL2SQLAction(query=gt_sql))
         assert obs.done is True
         assert fresh_env.state.solved is True
         assert obs.reward == pytest.approx(1.0)  # step 1, full score
@@ -376,7 +376,7 @@ class TestEnvironment:
         fresh_env.reset(task_name="analytics-window")
         obs = None
         for _ in range(MAX_STEPS):
-            obs = fresh_env.step(NL2SQLAction(query="SELECT 1"))
+            obs, *_ = fresh_env.step(NL2SQLAction(query="SELECT 1"))
         assert obs is not None
         assert obs.done is True
 
@@ -400,7 +400,7 @@ class TestEnvironment:
         env = NL2SQLEnvironment()
         env.reset(task_name=task_name)
         gt_sql = env._example.sql
-        obs = env.step(NL2SQLAction(query=gt_sql))
+        obs, *_ = env.step(NL2SQLAction(query=gt_sql))
         assert obs.done is True
         assert obs.reward == pytest.approx(1.0), (
             f"Task {task_name!r}: ground-truth SQL did not score 1.0.\n"
@@ -411,13 +411,13 @@ class TestEnvironment:
         from models import NL2SQLAction
         fresh_env.reset(task_name="simple-filter")
         for _ in range(3):
-            obs = fresh_env.step(NL2SQLAction(query="SELECT 1 AS x"))
+            obs, *_ = fresh_env.step(NL2SQLAction(query="SELECT 1 AS x"))
             assert 0.0 <= obs.score <= 1.0
 
     def test_write_query_blocked(self, fresh_env):
         from models import NL2SQLAction
         fresh_env.reset(task_name="simple-filter")
-        obs = fresh_env.step(NL2SQLAction(
+        obs, *_ = fresh_env.step(NL2SQLAction(
             query="INSERT INTO categories(name) VALUES ('hack')"
         ))
         assert obs.last_error is not None
